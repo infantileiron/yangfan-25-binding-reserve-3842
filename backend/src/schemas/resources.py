@@ -35,5 +35,27 @@ def review_view(review):
     }
 
 
+def receipt_view(receipt, include_lines=True):
+    item = {
+        "id": receipt.id,
+        "receipt_no": receipt.receipt_no,
+        "station": receipt.station,
+        "face_amount": receipt.face_amount,
+        "status": receipt.status,
+        "checksum": receipt.checksum,
+        "source": receipt.source,
+        "actor": receipt.actor,
+        "reversed_by": receipt.reversed_by,
+        "reverse_note": receipt.reverse_note,
+        "reversed_at": utc(receipt.reversed_at),
+        "created_at": utc(receipt.created_at),
+        "updated_at": utc(receipt.updated_at),
+        "settlement": receipt.settlement,
+    }
+    if include_lines:
+        item["lines"] = receipt.lines
+    return item
+
+
 def audit_view(event):
     return {"actor": event.actor, "action": event.action, "subject": event.subject, "created_at": utc(event.created_at)}

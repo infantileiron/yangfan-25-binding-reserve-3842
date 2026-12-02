@@ -23,3 +23,10 @@ def reviewer(account=Depends(current_account)):
     if account.role != Role.REVIEWER.value:
         raise HTTPException(403, "仅复核员可以签审交接。")
     return account
+
+
+def finance(account=Depends(current_account)):
+    """收据入账由分析员办理；冲销/重算等财务更正允许分析员或复核员。"""
+    if account.role not in (Role.ANALYST.value, Role.REVIEWER.value):
+        raise HTTPException(403, "仅分析员或复核员可以操作收据。")
+    return account

@@ -19,8 +19,9 @@
     "action": "外援拨备"
   },
   "algorithm": "复合 Poisson–Gamma Tweedie GLM",
-  "method": "以 power=1.5 的对数链接 Tweedie 回归建模零与正值并存的外请费用。仅用参考任务拟合标准化和回归；留出集计算 deviance 及 MAE，并与恒均值比较。候选金额取整到元，低额由站点统筹。其余按脊损、候估金额及编号稳定排序，同一拨备预算逐单扣减。",
+  "method": "以 power=1.5 的对数链接 Tweedie 回归建模零与正值并存的外请费用。仅用参考任务拟合标准化和回归；留出按收据整组划分（同张收据的单一起留出，不拆开拟合），留出集计算 deviance 及 MAE，并与恒均值及收据余款估法比较。票内已知实付（含 0 元）先从票面金额扣掉，余款只估同票费用未知的单，候选金额取整到元。两种估法对一张新单是否拨钱门槛不一致时该单先待议，意见一致的按脊损、候估金额及编号稳定排序，同一拨备预算逐单扣减；金额低于 80 元交站点统筹。",
   "seed_name": "纸港_六站外援拨备_2026-11-29.csv",
+  "receipt_seed_name": "纸港_收据分组拨备_2026-12-02.csv",
   "scenario": [
     "08:05 各站上交 260 历史任务、80 留出任务和 8 新任务。",
     "08:20 导入新任务版本，核对零外请记录数。",
@@ -86,6 +87,23 @@
       "min": 0,
       "max": 10000,
       "optional": true
+    },
+    {
+      "key": "receipt_id",
+      "label": "收据号",
+      "type": "text",
+      "optional": true,
+      "header_optional": true,
+      "max_length": 80
+    },
+    {
+      "key": "receipt_amount",
+      "label": "票面金额（元）",
+      "type": "number",
+      "min": 0,
+      "max": 100000,
+      "optional": true,
+      "header_optional": true
     }
   ],
   "parameter": {

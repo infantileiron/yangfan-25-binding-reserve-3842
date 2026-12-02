@@ -7,10 +7,16 @@ import math
 
 def parse_csv(contents, columns):
     keys = [field["key"] for field in columns]
+    required_keys = [field["key"] for field in columns if not field.get("header_optional")]
     try:
         reader = csv.DictReader(io.StringIO(contents.lstrip("\ufeff"), newline=""), strict=True)
-        if reader.fieldnames != keys:
-            raise ValueError(f"CSV 表头应按此顺序填写：{', '.join(keys)}")
+        fieldnames = list(reader.fieldnames or [])
+        if fieldnames == keys:
+            pass  # 新版表头：含收据号、票面金额
+        elif fieldnames == required_keys:
+            pass  # 旧版表头：无收据列，收据字段按空处理
+        else:
+            raise ValueError(f"CSV 表头应按此顺序填写：{', '.join(keys)}。")
         rows = []
         seen = set()
         for line, record in enumerate(reader, start=2):
@@ -18,7 +24,13 @@ def parse_csv(contents, columns):
                 raise ValueError("每份数据最多 5,000 条。")
             if None in record or None in record.values():
                 raise ValueError(f"第 {line} 行列数与表头不符。")
-            converted = {field["key"]: coerce(record[field["key"]].strip(), field, line) for field in columns}
+            converted = {
+                field["key"]: coerce(
+                    (record.get(field["key"]) or "").strip()
+                    if record.get(field["key"]) is not None else "",
+                    field, line)
+                for field in columns
+            }
             sample = converted["sample_id"]
             if sample in seen:
                 raise ValueError(f"第 {line} 行样本编号重复：{sample}")
@@ -68,5 +80,6 @@ def render_csv(rows, keys, protect=False):
     writer = csv.DictWriter(target, keys)
     writer.writeheader()
     for row in rows:
-        writer.writerow({key: spreadsheet_safe(row[key]) if protect else row[key] for key in keys})
+        writer.writerow({key: spreadsheet_safe(row.get(key, "")) if protect else row.get(key, "")
+                          for key in keys})
     return target.getvalue()

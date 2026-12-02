@@ -1,5 +1,7 @@
 from collections import defaultdict
 
+from . import receipts
+
 
 def allocate(pending, estimates, budget):
     priority = sorted(zip(pending, estimates), key=lambda pair: (
@@ -15,21 +17,33 @@ def allocate(pending, estimates, budget):
         else:
             decision, reserved = "额度待议", 0
         balance -= reserved
-        result.append({"sample_id": row["sample_id"], "station": row["station"],
+        result.append({"sample_id": row["sample_id"], "receipt_id": receipts.receipt_id_of(row),
+                       "station": row["station"],
                        "spine_damage": row["spine_damage"], "forecast": forecast,
                        "reserved": reserved, "decision": decision})
     return result, balance
 
 
+def is_pending_decision(decision: str) -> bool:
+    """待议族：预算不足的「额度待议」与双估法分歧的「待议」。"""
+    return bool(decision) and "待议" in decision
+
+
 def project_handoff(result):
     rows = result["rows"]
-    grouped = defaultdict(lambda: {"reserved": 0, "to_discuss": [], "station_managed": []})
+    grouped = defaultdict(lambda: {"reserved": 0, "to_discuss": [], "station_managed": [],
+                                   "verified": [], "disputed": []})
     for row in rows:
         station = grouped[row["station"]]
         station["reserved"] += row["reserved"]
-        if row["decision"] == "额度待议":
+        decision = row["decision"]
+        if is_pending_decision(decision):
             station["to_discuss"].append(row["sample_id"])
-        if row["decision"] == "站点统筹":
+        if decision == receipts.DECISION_METHOD_PENDING:
+            station["disputed"].append(row["sample_id"])
+        if decision == "站点统筹":
             station["station_managed"].append(row["sample_id"])
+        if decision == receipts.DECISION_VERIFIED:
+            station["verified"].append(row["sample_id"])
     return {"rows": rows, "stations": dict(sorted(grouped.items())),
             "remaining": next(metric["value"] for metric in result["metrics"] if metric["label"] == "拨备余额（元）")}
